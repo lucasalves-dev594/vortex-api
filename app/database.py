@@ -4,9 +4,12 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./vortex.db")
-# Alguns provedores (Render/Heroku) entregam "postgres://", que o SQLAlchemy não aceita.
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+# Provedores entregam "postgres://" ou "postgresql://". Versões novas do SQLAlchemy escolhem o
+# driver psycopg (v3) por padrão; aqui fixamos o psycopg2, que está no requirements.txt.
+for prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(prefix):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(prefix):]
+        break
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 # pool_pre_ping: bancos serverless (Neon) suspendem após inatividade e derrubam conexões ociosas;
